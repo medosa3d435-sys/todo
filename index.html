@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Todo app</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css"
+    />
+    <link
+      href="https://unpkg.com/todomvc-app-css@2.1.0/index.css"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <section class="todoapp">
+      <header class="header">
+        <h1>todos</h1>
+        <input
+          class="new-todo"
+          autocomplete="off"
+          v-model="newtodo"
+          @keyup.enter="addtodo"
+          placeholder="what needs to be done"
+        />
+      </header>
+      <section class="main">
+        <input
+          type="checkbox"
+          class="toggle-all"
+          id="toggle-all"
+          v-model="alldone"
+        />
+        <label for="toggle-all">mark all as complete</label>
+        <ul class="todo-list">
+          <li
+            class="todo"
+            v-for="todo in filterdtodos"
+            :class="{completed:todo.completed, editing:todo == editingtodo}"
+          >
+            <div class="view">
+              <input type="checkbox" class="toggle" v-model="todo.completed" />
+              <label @dblclick="edittodo(todo)">{{todo.title}}</label>
+              <button class="destroy" @click="deletetodo(todo)"></button>
+            </div>
+            <input
+              type="text"
+              class="edit"
+              v-model="todo.title"
+              @keyup.enter="doneediting()"
+              @keyup.Esc="cancleediting()"
+            />
+          </li>
+        </ul>
+      </section>
+      <footer class="footer">
+        <span class="todo-count">
+          <strong>{{remainingtodos}}</strong>:-{{remainingtext}} left
+        </span>
+        <ul class="filters">
+          <li>
+            <a
+              href="#"
+              @click.Prevent="visability = 'all' "
+              :class="{selected:visability=='all'}"
+              >All</a
+            >
+          </li>
+          <li>
+            <a
+              href="#"
+              @click.Prevent="visability = 'active' "
+              :class="{selected:visability=='active'}"
+              >active</a
+            >
+          </li>
+          <li>
+            <a
+              href="#"
+              @click.Prevent="visability = 'completed' "
+              :class="{selected:visability=='completed'}"
+              >completed</a
+            >
+          </li>
+        </ul>
+        <button class="clear-completed" @click="removecompleted">
+          clear completed
+        </button>
+      </footer>
+    </section>
+    <script src="https://cdn.jsdelivr.net/npm/vue/dist/vue.js"></script>
+
+    <script>
+      var filters = {
+        all: function (todos) {
+          return todos;
+        },
+        active: function (todos) {
+          return todos.filter(function (todo) {
+            return !todo.completed;
+          });
+        },
+        completed: function (todos) {
+          return todos.filter(function (todo) {
+            return todo.completed;
+          });
+        },
+      };
+      var todos_storage = {
+        fetch: function () {
+          var todos = JSON.parse(localStorage.getItem("todos") || "[]");
+          return todos;
+        },
+        save: function (todos) {
+          localStorage.setItem("todos", JSON.stringify(todos));
+        },
+      };
+      new Vue({
+        el: ".todoapp",
+        data: {
+          editingtodo: null,
+          visability: "all",
+          newtodo: "",
+          todos: todos_storage.fetch(),
+        },
+        computed: {
+          filterdtodos: function () {
+            return filters[this.visability](this.todos);
+          },
+          remainingtodos: function () {
+            return filters.active(this.todos).length;
+          },
+          remainingtext: function () {
+            if (filters.active(this.todos).length > 1) return "iteams";
+            return "iteam";
+          },
+          alldone: {
+            get: function () {
+              return this.remainingtodos === 0;
+            },
+            set: function (value) {
+              this.todos.forEach(function (todo) {
+                todo.completed = value;
+              });
+            },
+          },
+        },
+        methods: {
+          deletetodo: function (todo) {
+            this.todos.splice(this.todos.indexOf(todo), 1);
+          },
+          addtodo: function () {
+            if (this.newtodo == "") return;
+            this.todos.push({
+              title: this.newtodo,
+              completed: false,
+            }),
+              (this.newtodo = "");
+          },
+          removecompleted() {
+            this.todos = filters.active(this.todos);
+          },
+          edittodo(todo) {
+            this.editingtodo = todo;
+            this.oldeditingtodotitle = todo.title;
+          },
+          doneediting() {
+            if (this.editingtodo.title == "") this.deletetodo(this.editingtodo);
+          },
+          cancleediting() {
+            this.editingtodo.title = this.oldeditingtodotitle;
+            this.editingtodo = null;
+          },
+        },
+        watch: {
+          todos: {
+            handler: function (todos) {
+              todos_storage.save(todos);
+            },
+            deep: true,
+          },
+        },
+      });
+    </script>
+  </body>
+</html>
